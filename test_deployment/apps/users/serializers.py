@@ -2,6 +2,7 @@ from rest_framework import serializers
 from django.contrib.auth.models import User as DjangoUser
 from django.contrib.auth import authenticate
 from .models import User
+from apps.classes.models import Class
 
 
 class LoginSerializer(serializers.Serializer):
@@ -66,7 +67,8 @@ class UserInfoSerializer(serializers.ModelSerializer):
 class AdminUserSerializer(UserInfoSerializer):
     """Admin user management serializer"""
     password = serializers.CharField(write_only=True, required=False)
-    phone = serializers.SerializerMethodField()
+    phone = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    student_class = serializers.PrimaryKeyRelatedField(queryset=Class.objects.all(), required=False, allow_null=True)
     student_class_name = serializers.CharField(source='student_class.name', read_only=True, allow_null=True)
 
     courses = serializers.ListField(
@@ -77,15 +79,11 @@ class AdminUserSerializer(UserInfoSerializer):
 
     class Meta(UserInfoSerializer.Meta):
         fields = ['id', 'username', 'real_name', 'role', 'is_active',
-                  'date_joined', 'password', 'phone', 'student_class_name', 'courses']
+                  'date_joined', 'password', 'phone', 'student_class', 'student_class_name', 'courses']
         read_only_fields = ['id', 'date_joined']
         extra_kwargs = {
             'password': {'write_only': True, 'required': False},
         }
-
-    def get_phone(self, instance):
-        """Get decrypted phone number"""
-        return instance.get_phone()
 
     def to_representation(self, instance):
         """Override representation to decrypt sensitive fields"""

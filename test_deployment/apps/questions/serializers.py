@@ -13,7 +13,7 @@ class QuestionSerializer(serializers.ModelSerializer):
     # 直接使用标准字段名，不再使用_display后缀
     content = serializers.CharField(required=False, allow_blank=True)
     options = serializers.JSONField(required=False)
-    answer = serializers.CharField(required=False, allow_blank=True)
+    answer = serializers.JSONField(required=False)
     analysis = serializers.CharField(required=False, allow_blank=True)
     
     class Meta:
@@ -33,6 +33,10 @@ class QuestionSerializer(serializers.ModelSerializer):
         """Verify answer"""
         # Multiple choice: require non-empty list
         q_type = self.initial_data.get('type') if isinstance(getattr(self, 'initial_data', None), dict) else None
+        try:
+            q_type = int(q_type) if q_type is not None else None
+        except (TypeError, ValueError):
+            q_type = None
         if q_type == 2:
             if not isinstance(value, list) or len(value) == 0:
                 raise serializers.ValidationError('Multiple choice answer cannot be empty')
@@ -173,7 +177,5 @@ class QuestionListSerializer(serializers.ModelSerializer):
             from django.conf import settings
             return f"{settings.MEDIA_URL.rstrip('/')}/{obj.media_file}"
         return None
-
-
 
 
